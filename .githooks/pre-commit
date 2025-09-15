@@ -11,5 +11,28 @@ fi
 yarn format:check
 yarn lint
 
-echo "Pre-commit checks passed."
+# Block accidental commits of ignored/sensitive artifacts
+staged=$(git diff --cached --name-only)
+block_patterns=(
+  '^\.env$'
+  '^coverage/'
+  '^dist/'
+)
+violations=()
+while IFS= read -r file; do
+  for pat in "${block_patterns[@]}"; do
+    if [[ $file =~ $pat ]]; then
+      violations+=("$file")
+      break
+    fi
+  done
+done <<< "$staged"
 
+if [[ ${#violations[@]} -gt 0 ]]; then
+  echo "\nPre-commit blocked. The following files are not allowed to be committed:" >&2
+  for v in "${violations[@]}"; do echo " - $v" >&2; done
+  echo "\nRemove these from the index with: git rm --cached <path>" >&2
+  exit 1
+fi
+
+echo "Pre-commit checks passed."
