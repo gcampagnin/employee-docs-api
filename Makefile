@@ -27,3 +27,10 @@ test:
 
 clean:
 	rm -rf dist
+
+.PHONY: docker-up docker-down
+docker-up:
+	docker compose up --build
+
+docker-down:
+	docker compose down -v
