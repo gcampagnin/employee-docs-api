@@ -6,6 +6,7 @@ import { buildDocumentTypesRouter } from './http/document-types-routes.js';
 import { buildRequirementsRouter } from './http/requirements-routes.js';
 import { buildDocumentsRouter } from './http/documents-routes.js';
 import { buildPendingRouter } from './http/pending-routes.js';
+import { mountOpenApi } from './docs/openapi.js';
 
 const app: Application = express();
 
@@ -14,6 +15,9 @@ app.use(express.json());
 app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'ok' });
 });
+
+// OpenAPI docs (always available in dev; safe in other envs as static routes)
+mountOpenApi(app);
 
 // DI container
 const container = buildContainer();
