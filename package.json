@@ -8,6 +8,7 @@
     "node": ">=18.18.0"
   },
   "scripts": {
+    "setup": "make setup",
     "dev": "ts-node-dev --respawn --transpile-only --no-notify --cls src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",

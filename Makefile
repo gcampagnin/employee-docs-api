@@ -3,6 +3,7 @@ SHELL := /bin/bash
 .PHONY: setup run build start lint format test clean
 
 setup:
+	@test -f .env || cp .env.example .env
 	yarn install --frozen-lockfile || yarn install
 	yarn build
 	yarn migrate:up
