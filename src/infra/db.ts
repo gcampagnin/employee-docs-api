@@ -45,7 +45,7 @@ function createDb(): Db {
     return (pgPromise(initOptions)({
       connectionString: cfg.databaseUrl,
       ssl: cfg.ssl
-    }) as unknown as Queryable);
+    }) as Queryable);
   }
   if (!cfg.host || !cfg.database || !cfg.user) {
     logger.warn({
@@ -60,7 +60,7 @@ function createDb(): Db {
     user: cfg.user,
     password: cfg.password,
     ssl: cfg.ssl
-  }) as unknown as Queryable);
+  }) as Queryable);
 }
 
 export const db = createDb();

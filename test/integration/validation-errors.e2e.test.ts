@@ -31,7 +31,8 @@ describe('HTTP validation errors', () => {
     const app = createApp(baseServices);
     const res = await request(app).get('/employees/not-a-uuid');
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe('bad_request');
+    const body1 = res.body as unknown as { code: string };
+    expect(body1.code).toBe('bad_request');
   });
 
   it('POST /employees/:id/documents returns 400 for missing documentTypeId', async () => {
@@ -40,14 +41,16 @@ describe('HTTP validation errors', () => {
       .post('/employees/11111111-1111-1111-1111-111111111111/documents')
       .send({});
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe('bad_request');
+    const body2 = res.body as unknown as { code: string };
+    expect(body2.code).toBe('bad_request');
   });
 
   it('GET /pending-documents returns 400 for invalid UUID filter', async () => {
     const app = createApp(baseServices);
     const res = await request(app).get('/pending-documents?employeeId=not-a-uuid&limit=10&offset=0');
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe('bad_request');
+    const body3 = res.body as unknown as { code: string };
+    expect(body3.code).toBe('bad_request');
   });
 
   it('POST /employees/:id/requirements returns 400 for invalid add[] UUID', async () => {
@@ -56,7 +59,7 @@ describe('HTTP validation errors', () => {
       .post('/employees/11111111-1111-1111-1111-111111111111/requirements')
       .send({ add: ['not-a-uuid'] });
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe('bad_request');
+    const body4 = res.body as unknown as { code: string };
+    expect(body4.code).toBe('bad_request');
   });
 });
-

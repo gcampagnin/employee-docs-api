@@ -22,9 +22,9 @@ async function ensureMigrationsTable(): Promise<void> {
 }
 
 function migrationsDirDist(): string {
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = dirname(__filename);
-  return join(__dirname, '..', 'migrations');
+  const fileName = fileURLToPath(import.meta.url);
+  const dirName = dirname(fileName);
+  return join(dirName, '..', 'migrations');
 }
 
 async function loadMigrations(): Promise<Migration[]> {
@@ -112,5 +112,5 @@ async function main(): Promise<void> {
 }
 
 if (basename(fileURLToPath(import.meta.url)).includes('migrate')) {
-  main();
+  void main();
 }

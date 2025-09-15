@@ -94,8 +94,10 @@ describe('DocumentService', () => {
 
     const result = await service.submitDocument({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
 
-    expect(docRepo.create).toHaveBeenCalledWith({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
-    expect(reqRepo.markSubmitted).toHaveBeenCalledWith('emp-1', 'type-1', createdDoc.submittedAt);
+    const createCalls = (docRepo.create as unknown as jest.Mock).mock.calls;
+    expect(createCalls[0][0]).toEqual({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
+    const markCalls = (reqRepo.markSubmitted as unknown as jest.Mock).mock.calls;
+    expect(markCalls[0]).toEqual(['emp-1', 'type-1', createdDoc.submittedAt]);
     expect(result).toEqual({ requirement: updatedReq, document: createdDoc });
   });
 

@@ -105,7 +105,7 @@ describe('HTTP branch coverage extras', () => {
         '/pending-documents?employeeId=11111111-1111-1111-1111-111111111111&documentTypeId=22222222-2222-2222-2222-222222222222&limit=10&offset=0'
       );
     expect(res.status).toBe(200);
-    expect(res.body.total).toBe(1);
+    const body = res.body as unknown as { total: number };
+    expect(body.total).toBe(1);
   });
 });
-

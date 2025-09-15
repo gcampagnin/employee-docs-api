@@ -87,8 +87,10 @@ describe('RequirementService', () => {
 
     const result = await service.updateRequirementsInBatch({ employeeId: employee.employeeId, add: [dtype1.documentTypeId], remove: [dtype2.documentTypeId] });
 
-    expect(repo.add).toHaveBeenCalledWith(employee.employeeId, dtype1.documentTypeId);
-    expect(repo.remove).toHaveBeenCalledWith(employee.employeeId, dtype2.documentTypeId);
+    const addCalls = (repo.add as unknown as jest.Mock).mock.calls;
+    expect(addCalls[0]).toEqual([employee.employeeId, dtype1.documentTypeId]);
+    const removeCalls = (repo.remove as unknown as jest.Mock).mock.calls;
+    expect(removeCalls[0]).toEqual([employee.employeeId, dtype2.documentTypeId]);
     expect(result.employee.employeeId).toBe(employee.employeeId);
     expect(result.pending).toEqual([{ documentTypeId: dtype1.documentTypeId, name: 'RG' }]);
   });
