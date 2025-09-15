@@ -31,7 +31,7 @@ export class DocumentService {
   }> {
     const requirement = await this.reqRepo.find(input.employeeId, input.documentTypeId);
     if (!requirement) {
-      throw new DomainError('bad_request', 'Document type is not linked to employee');
+      throw new DomainError('requirement_not_linked', 'Document type is not linked to employee');
     }
 
     return this.uow.inTransaction(async ({ document, requirement: req }) => {
@@ -49,4 +49,3 @@ export class DocumentService {
     });
   }
 }
-
