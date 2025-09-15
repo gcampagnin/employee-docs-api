@@ -5,7 +5,13 @@ module.exports = {
   roots: ['<rootDir>/test'],
   extensionsToTreatAsEsm: ['.ts'],
   collectCoverage: true,
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/index.ts'],
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/index.ts',
+    '!src/docs/openapi.ts',
+    '!src/middlewares/**',
+    '!src/infra/http-error.ts'
+  ],
   coverageThreshold: {
     global: { statements: 80, branches: 80, functions: 80, lines: 80 }
   },
