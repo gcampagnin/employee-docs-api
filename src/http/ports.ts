@@ -1,4 +1,4 @@
-import type { Employee, UUID, DocumentType } from '../domain/types.js';
+import type { Employee, UUID, DocumentType, Document, EmployeeDocumentRequirement } from '../domain/types.js';
 import type {
   CreateEmployeeInput,
   ListEmployeesParams,
@@ -11,7 +11,6 @@ import type {
 } from '../repositories/document-type-repository.js';
 import type { UpdateRequirementsBatchInput, EmployeeStatus } from '../services/requirement-service.js';
 import type { SubmitDocumentInput } from '../services/document-service.js';
-import type { Document, EmployeeDocumentRequirement } from '../domain/types.js';
 
 export interface EmployeeServicePort {
   createEmployee(input: CreateEmployeeInput): Promise<Employee>;
@@ -57,4 +56,3 @@ export interface DocumentServicePort {
     document: Document;
   }>;
 }
-

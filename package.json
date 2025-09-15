@@ -13,7 +13,10 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "yarn format:check && yarn lint && yarn test",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "migrate:up": "node dist/scripts/migrate.js up",
     "migrate:down": "node dist/scripts/migrate.js down"

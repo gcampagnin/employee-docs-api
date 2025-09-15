@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Running pre-commit checks..."
+
+if ! command -v yarn >/dev/null 2>&1; then
+  echo "yarn not found; skipping checks"
+  exit 0
+fi
+
+yarn format:check
+yarn lint
+
+echo "Pre-commit checks passed."
+

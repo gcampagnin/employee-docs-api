@@ -22,7 +22,9 @@ async function ensureMigrationsTable(): Promise<void> {
 }
 
 function migrationsDirDist(): string {
+  // eslint-disable-next-line @typescript-eslint/naming-convention
   const __filename = fileURLToPath(import.meta.url);
+  // eslint-disable-next-line @typescript-eslint/naming-convention
   const __dirname = dirname(__filename);
   // compiled migrations live at dist/migrations relative to dist/scripts
   return join(__dirname, '..', 'migrations');

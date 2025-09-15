@@ -1,9 +1,8 @@
 import { Router, type Request, type Response } from 'express';
-import { NotFoundError } from '../infra/http-error.js';
+import { NotFoundError, UnprocessableEntityError } from '../infra/http-error.js';
 import { asyncRoute } from './error-mapper.js';
 import { parseDate, parsePaginationFromQuery, parseString, parseUUID, validateCpf } from './validators.js';
 import type { EmployeeServicePort } from './ports.js';
-import { UnprocessableEntityError } from '../infra/http-error.js';
 
 export function buildEmployeesRouter(deps: { employeeService: EmployeeServicePort }): Router {
   const router = Router();
