@@ -1,4 +1,4 @@
-import type { DocumentType, Employee, EmployeeDocumentRequirement, UUID } from '../domain/types.js';
+import type { DocumentType, Employee, UUID } from '../domain/types.js';
 import { DomainError } from '../domain/errors.js';
 import type { DocumentTypeRepository } from '../repositories/document-type-repository.js';
 import type { EmployeeRepository } from '../repositories/employee-repository.js';

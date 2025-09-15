@@ -5,7 +5,7 @@ import type {
   EmployeeDocumentRequirement
 } from '../../domain/types.js';
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 export function mapEmployee(row: Row): Employee {
   return {
@@ -51,4 +51,3 @@ export function mapDocument(row: Row): Document {
     updatedAt: new Date(String(row.updated_at))
   };
 }
-

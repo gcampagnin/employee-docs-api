@@ -1,15 +1,14 @@
 import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { IDatabase } from 'pg-promise';
-import { db } from '../infra/db.js';
+import { db, type Queryable } from '../infra/db.js';
 import { logger } from '../infra/logger.js';
 
 export type Migration = {
   id: string; // e.g., '0001'
   name: string; // e.g., 'init'
-  up: (tx: IDatabase<unknown>) => Promise<void>;
-  down: (tx: IDatabase<unknown>) => Promise<void>;
+  up: (tx: Queryable) => Promise<void>;
+  down: (tx: Queryable) => Promise<void>;
 };
 
 async function ensureMigrationsTable(): Promise<void> {
@@ -37,8 +36,8 @@ async function loadMigrations(): Promise<Migration[]> {
   const list: Migration[] = [];
   for (const f of files) {
     const modUrl = pathToFileURL(join(dir, f)).href;
-    const mod = await import(modUrl);
-    const mig: Migration = mod.default;
+    const modU = (await import(modUrl)) as unknown;
+    const mig = (modU as { default: Migration }).default;
     if (!mig || typeof mig.id !== 'string' || typeof mig.up !== 'function') {
       throw new Error(`Invalid migration module: ${f}`);
     }
@@ -64,7 +63,7 @@ async function migrateUp(): Promise<void> {
     if (applied.has(m.id)) continue;
     logger.info({ event: 'migration_up_start', id: m.id, name: m.name });
     // run each migration in its own transaction
-    await db.tx(async (tx: IDatabase<unknown>) => {
+    await db.tx(async (tx: Queryable) => {
       await m.up(tx);
       await tx.none('INSERT INTO schema_migrations(id, name) VALUES($1, $2)', [m.id, m.name]);
     });
@@ -88,7 +87,7 @@ async function migrateDown(): Promise<void> {
     throw new Error(`Last applied migration not found in code: ${lastId}`);
   }
   logger.info({ event: 'migration_down_start', id: m.id, name: m.name });
-  await db.tx(async (tx: IDatabase<unknown>) => {
+  await db.tx(async (tx: Queryable) => {
     await m.down(tx);
     await tx.none('DELETE FROM schema_migrations WHERE id = $1', [m.id]);
   });

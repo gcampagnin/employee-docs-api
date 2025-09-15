@@ -1,6 +1,6 @@
-import type { IDatabase } from 'pg-promise';
+import type { Queryable } from '../infra/db.js';
 
-type Tx = IDatabase<unknown>;
+type Tx = Queryable;
 
 const migration = {
   id: '0001',
@@ -86,4 +86,3 @@ const migration = {
 };
 
 export default migration;
-

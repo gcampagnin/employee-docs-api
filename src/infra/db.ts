@@ -1,13 +1,20 @@
-import pgPromise, { type IDatabase, type IInitOptions } from 'pg-promise';
+import pgPromise, { type IInitOptions } from 'pg-promise';
 import { logger } from './logger.js';
 
-export type Db = IDatabase<unknown>;
+export interface Queryable {
+  one<T = unknown>(query: string, values?: unknown): Promise<T>;
+  oneOrNone<T = unknown>(query: string, values?: unknown): Promise<T | null>;
+  manyOrNone<T = unknown>(query: string, values?: unknown): Promise<T[]>;
+  none(query: string, values?: unknown): Promise<void>;
+  tx<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>;
+}
+
+export type Db = Queryable;
 
 const initOptions: IInitOptions<unknown> = {
   capSQL: true
 };
 
-const pgp = pgPromise(initOptions);
 
 type ConnectionEnv = {
   databaseUrl?: string;
@@ -35,7 +42,12 @@ function createDb(): Db {
   const cfg = readConnectionEnv();
   if (cfg.databaseUrl) {
     logger.info({ event: 'db_connect_using_url' });
-    return pgp({ connectionString: cfg.databaseUrl, ssl: cfg.ssl });
+    // pg-promise factory has imperfect typings for nested call; safe in practice
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    return (pgPromise(initOptions)({
+      connectionString: cfg.databaseUrl,
+      ssl: cfg.ssl
+    }) as unknown as Queryable);
   }
   if (!cfg.host || !cfg.database || !cfg.user) {
     logger.warn({
@@ -43,21 +55,23 @@ function createDb(): Db {
       message: 'DB connection env incomplete. Set DATABASE_URL or DB_HOST/DB_NAME/DB_USER.'
     });
   }
-  return pgp({
+  // pg-promise factory has imperfect typings for nested call; safe in practice
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return (pgPromise(initOptions)({
     host: cfg.host,
     port: cfg.port ?? 5432,
     database: cfg.database,
     user: cfg.user,
     password: cfg.password,
     ssl: cfg.ssl
-  });
+  }) as unknown as Queryable);
 }
 
 export const db = createDb();
 
 export async function healthCheckDb(): Promise<boolean> {
   try {
-    await db.one('SELECT 1 AS ok');
+    await db.one<{ ok: number }>('SELECT 1 AS ok');
     logger.info({ event: 'db_health_ok' });
     return true;
   } catch (err) {

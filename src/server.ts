@@ -14,7 +14,7 @@ app.listen(port, () => {
   void healthCheckDb();
 });
 
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', (reason, _promise) => {
   logger.error({ event: 'unhandled_rejection', reason: (reason as Error)?.message });
   // Exit to allow container/orchestrator to restart
   process.exit(1);

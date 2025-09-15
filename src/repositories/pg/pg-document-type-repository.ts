@@ -1,4 +1,4 @@
-import type { IDatabase } from 'pg-promise';
+import type { Queryable } from '../../infra/db.js';
 import type { DocumentType, UUID } from '../../domain/types.js';
 import type {
   CreateDocumentTypeInput,
@@ -6,17 +6,17 @@ import type {
   ListDocumentTypesParams,
   UpdateDocumentTypeInput
 } from '../document-type-repository.js';
-import { mapDocumentType } from './mappers.js';
+import { mapDocumentType, type Row } from './mappers.js';
 
 export class PgDocumentTypeRepository implements DocumentTypeRepository {
-  private readonly db: IDatabase<unknown>;
+  private readonly db: Queryable;
 
-  constructor(db: IDatabase<unknown>) {
+  constructor(db: Queryable) {
     this.db = db;
   }
 
   async create(input: CreateDocumentTypeInput): Promise<DocumentType> {
-    const row = await this.db.one(
+    const row = await this.db.one<Row>(
       `INSERT INTO document_types(name)
        VALUES($1)
        RETURNING document_type_id, name, active, created_at, updated_at`,
@@ -26,7 +26,7 @@ export class PgDocumentTypeRepository implements DocumentTypeRepository {
   }
 
   async update(id: UUID, patch: UpdateDocumentTypeInput): Promise<DocumentType> {
-    const row = await this.db.one(
+    const row = await this.db.one<Row>(
       `UPDATE document_types SET
          name = COALESCE($2, name),
          active = COALESCE($3, active),
@@ -39,7 +39,7 @@ export class PgDocumentTypeRepository implements DocumentTypeRepository {
   }
 
   async getById(id: UUID): Promise<DocumentType | null> {
-    const row = await this.db.oneOrNone(
+    const row = await this.db.oneOrNone<Row>(
       `SELECT document_type_id, name, active, created_at, updated_at
        FROM document_types WHERE document_type_id = $1`,
       [id]
@@ -48,7 +48,7 @@ export class PgDocumentTypeRepository implements DocumentTypeRepository {
   }
 
   async getByName(name: string): Promise<DocumentType | null> {
-    const row = await this.db.oneOrNone(
+    const row = await this.db.oneOrNone<Row>(
       `SELECT document_type_id, name, active, created_at, updated_at
        FROM document_types WHERE name = $1`,
       [name]
@@ -58,7 +58,7 @@ export class PgDocumentTypeRepository implements DocumentTypeRepository {
 
   async list(params?: ListDocumentTypesParams): Promise<DocumentType[]> {
     if (params && typeof params.active === 'boolean') {
-      const rows = await this.db.manyOrNone(
+      const rows = await this.db.manyOrNone<Row>(
         `SELECT document_type_id, name, active, created_at, updated_at
          FROM document_types WHERE active = $1
          ORDER BY name ASC`,
@@ -66,7 +66,7 @@ export class PgDocumentTypeRepository implements DocumentTypeRepository {
       );
       return rows.map(mapDocumentType);
     }
-    const rows = await this.db.manyOrNone(
+    const rows = await this.db.manyOrNone<Row>(
       `SELECT document_type_id, name, active, created_at, updated_at
        FROM document_types
        ORDER BY name ASC`
@@ -78,4 +78,3 @@ export class PgDocumentTypeRepository implements DocumentTypeRepository {
     await this.db.none('DELETE FROM document_types WHERE document_type_id = $1', [id]);
   }
 }
-

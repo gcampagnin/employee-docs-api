@@ -1,4 +1,4 @@
-import type { IDatabase } from 'pg-promise';
+import type { Queryable } from '../../infra/db.js';
 import type { Employee, UUID } from '../../domain/types.js';
 import type {
   CreateEmployeeInput,
@@ -6,17 +6,17 @@ import type {
   ListEmployeesParams,
   UpdateEmployeeInput
 } from '../employee-repository.js';
-import { mapEmployee } from './mappers.js';
+import { mapEmployee, type Row } from './mappers.js';
 
 export class PgEmployeeRepository implements EmployeeRepository {
-  private readonly db: IDatabase<unknown>;
+  private readonly db: Queryable;
 
-  constructor(db: IDatabase<unknown>) {
+  constructor(db: Queryable) {
     this.db = db;
   }
 
   async create(input: CreateEmployeeInput): Promise<Employee> {
-    const row = await this.db.one(
+    const row = await this.db.one<Row>(
       `INSERT INTO employees(name, document_cpf, hired_at)
        VALUES($1, $2, $3)
        RETURNING employee_id, name, document_cpf, hired_at, created_at, updated_at`,
@@ -26,7 +26,7 @@ export class PgEmployeeRepository implements EmployeeRepository {
   }
 
   async update(employeeId: UUID, patch: UpdateEmployeeInput): Promise<Employee> {
-    const row = await this.db.one(
+    const row = await this.db.one<Row>(
       `UPDATE employees SET
          name = COALESCE($2, name),
          document_cpf = COALESCE($3, document_cpf),
@@ -40,7 +40,7 @@ export class PgEmployeeRepository implements EmployeeRepository {
   }
 
   async getById(employeeId: UUID): Promise<Employee | null> {
-    const row = await this.db.oneOrNone(
+    const row = await this.db.oneOrNone<Row>(
       `SELECT employee_id, name, document_cpf, hired_at, created_at, updated_at
        FROM employees WHERE employee_id = $1`,
       [employeeId]
@@ -49,7 +49,7 @@ export class PgEmployeeRepository implements EmployeeRepository {
   }
 
   async getByCpf(documentCpf: string): Promise<Employee | null> {
-    const row = await this.db.oneOrNone(
+    const row = await this.db.oneOrNone<Row>(
       `SELECT employee_id, name, document_cpf, hired_at, created_at, updated_at
        FROM employees WHERE document_cpf = $1`,
       [documentCpf]
@@ -58,7 +58,7 @@ export class PgEmployeeRepository implements EmployeeRepository {
   }
 
   async list(params: ListEmployeesParams): Promise<Employee[]> {
-    const rows = await this.db.manyOrNone(
+    const rows = await this.db.manyOrNone<Row>(
       `SELECT employee_id, name, document_cpf, hired_at, created_at, updated_at
        FROM employees
        ORDER BY name ASC
@@ -72,4 +72,3 @@ export class PgEmployeeRepository implements EmployeeRepository {
     await this.db.none('DELETE FROM employees WHERE employee_id = $1', [employeeId]);
   }
 }
-

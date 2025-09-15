@@ -13,7 +13,7 @@
     "start": "node dist/server.js",
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",
-    "test": "jest",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "migrate:up": "node dist/scripts/migrate.js up",
     "migrate:down": "node dist/scripts/migrate.js down"
   },
