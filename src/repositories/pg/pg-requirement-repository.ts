@@ -81,5 +81,64 @@ export class PgRequirementRepository implements RequirementRepository {
     );
     return mapRequirement(row);
   }
-}
 
+  async listPending(params: {
+    readonly employeeId?: UUID;
+    readonly documentTypeId?: UUID;
+    readonly limit: number;
+    readonly offset: number;
+  }): Promise<{
+    readonly items: Array<{
+      readonly employeeId: UUID;
+      readonly employeeName: string;
+      readonly documentTypeId: UUID;
+      readonly documentTypeName: string;
+      readonly hiredAt: Date;
+    }>;
+    readonly total: number;
+  }> {
+    const filters: string[] = ["r.status = 'pending'"];
+    const values: unknown[] = [];
+    if (params.employeeId) {
+      values.push(params.employeeId);
+      filters.push(`r.employee_id = $${values.length}`);
+    }
+    if (params.documentTypeId) {
+      values.push(params.documentTypeId);
+      filters.push(`r.document_type_id = $${values.length}`);
+    }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+
+    const items = await this.db.manyOrNone(
+      `SELECT e.employee_id, e.name AS employee_name, e.hired_at,
+              dt.document_type_id, dt.name AS document_type_name
+       FROM employee_document_requirements r
+       JOIN employees e USING (employee_id)
+       JOIN document_types dt USING (document_type_id)
+       ${where}
+       ORDER BY e.name ASC, dt.name ASC
+       LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      [...values, params.limit, params.offset]
+    );
+
+    const countRow = await this.db.one(
+      `SELECT COUNT(*)::int AS total
+       FROM employee_document_requirements r
+       JOIN employees e USING (employee_id)
+       JOIN document_types dt USING (document_type_id)
+       ${where}`,
+      values
+    );
+
+    return {
+      items: items.map((row) => ({
+        employeeId: String(row.employee_id),
+        employeeName: String(row.employee_name),
+        documentTypeId: String(row.document_type_id),
+        documentTypeName: String(row.document_type_name),
+        hiredAt: new Date(String(row.hired_at))
+      })),
+      total: Number(countRow.total)
+    };
+  }
+}

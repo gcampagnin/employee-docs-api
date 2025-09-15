@@ -89,5 +89,27 @@ export class RequirementService {
 
     return { employee, submitted, pending };
   }
-}
 
+  async listGlobalPending(params: {
+    readonly employeeId?: UUID;
+    readonly documentTypeId?: UUID;
+    readonly limit: number;
+    readonly offset: number;
+  }): Promise<{
+    readonly items: Array<{
+      readonly employeeId: UUID;
+      readonly employeeName: string;
+      readonly documentTypeId: UUID;
+      readonly documentTypeName: string;
+      readonly hiredAt: Date;
+    }>;
+    readonly page: number;
+    readonly pageSize: number;
+    readonly total: number;
+  }> {
+    const { items, total } = await this.repo.listPending(params);
+    const pageSize = params.limit;
+    const page = Math.floor(params.offset / pageSize) + 1;
+    return { items, page, pageSize, total };
+  }
+}

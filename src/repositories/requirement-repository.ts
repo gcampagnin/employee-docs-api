@@ -19,5 +19,20 @@ export interface RequirementRepository {
     documentTypeId: UUID,
     status: RequirementStatus
   ): Promise<EmployeeDocumentRequirement>;
-}
 
+  listPending(params: {
+    readonly employeeId?: UUID;
+    readonly documentTypeId?: UUID;
+    readonly limit: number;
+    readonly offset: number;
+  }): Promise<{
+    readonly items: Array<{
+      readonly employeeId: UUID;
+      readonly employeeName: string;
+      readonly documentTypeId: UUID;
+      readonly documentTypeName: string;
+      readonly hiredAt: Date;
+    }>;
+    readonly total: number;
+  }>;
+}
