@@ -238,6 +238,9 @@ const openApiSpec: Schema = {
     }
   },
   components: {
+    securitySchemes: {
+      BearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }
+    },
     schemas: {
       UUID: { type: 'string', format: 'uuid', example: '11111111-1111-1111-1111-111111111111' },
       Employee: {

@@ -1,5 +1,6 @@
 import express, { type Application, type Request, type Response } from 'express';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { auth } from './middlewares/auth.js';
 import { buildContainer } from './http/container.js';
 import { buildEmployeesRouter } from './http/employees-routes.js';
 import { buildDocumentTypesRouter } from './http/document-types-routes.js';
@@ -34,14 +35,17 @@ export function createApp(services: AppServices): Application {
   mountOpenApi(app);
 
   // Employees + nested operations
+  app.use('/employees', auth());
   app.use('/employees', buildEmployeesRouter({ employeeService: services.employeeService }));
   app.use('/employees', buildRequirementsRouter({ requirementService: services.requirementService }));
   app.use('/employees', buildDocumentsRouter({ documentService: services.documentService }));
 
   // Document types
+  app.use('/document-types', auth());
   app.use('/document-types', buildDocumentTypesRouter({ documentTypeService: services.documentTypeService }));
 
   // Global pending
+  app.use('/pending-documents', auth());
   app.use('/pending-documents', buildPendingRouter({ requirementService: services.requirementService }));
 
   // 404 fallback and centralized error handling
