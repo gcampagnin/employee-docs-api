@@ -2,6 +2,35 @@
 
 API REST para gerenciar colaboradores, tipos de documentos exigidos, seus vínculos (pendências), envios de documentos e a lista global de pendências. Construída com Node.js, Express e TypeScript, persistindo em PostgreSQL. Inclui documentação OpenAPI, testes com Jest e Makefile para fluxos comuns.
 
+## Início Rápido (Docker Compose — recomendado)
+- Suba tudo com um único comando (app + Postgres + migrações):
+
+```
+docker compose up --build
+```
+
+- Acesse:
+  - Health: `http://localhost:3000/health`
+  - Docs (Swagger): `http://localhost:3000/docs`
+
+- Encerrar e limpar volumes:
+
+```
+docker compose down -v
+```
+
+- Logs em tempo real:
+
+```
+docker compose logs -f app
+```
+
+- Rodar testes dentro do container (opcional):
+
+```
+docker compose run --rm app yarn test
+```
+
 ## Visão Geral
 - Gerencie colaboradores e os tipos de documentos exigidos
 - Registre envios e calcule o status por colaborador (enviados vs. pendentes)
@@ -19,15 +48,16 @@ API REST para gerenciar colaboradores, tipos de documentos exigidos, seus víncu
 - Testes: Jest (compatível ESM), testes unitários e de integração em `test/`
 
 ## Pré‑requisitos
-- Node.js >= 18.18
-- Yarn 1.x
-- PostgreSQL 16 (local ou via Docker)
-
-Opcional via Docker Compose:
-- `docker-compose.yml` provê serviços `db` (Postgres) e `app`
+- Usando Docker Compose: nenhum (recomendado)
+- Sem Docker (desenvolvimento local):
+  - Node.js >= 18.18
+  - Yarn 1.x
+  - PostgreSQL 16
 
 ## Ambiente
-Copie o arquivo de exemplo e ajuste conforme necessário:
+Usando Docker Compose, não é necessário `.env` — o `docker-compose.yml` já fornece as variáveis de ambiente para o app.
+
+Para execução local, copie o arquivo de exemplo e ajuste conforme necessário:
 
 ```
 cp .env.example .env
@@ -54,7 +84,7 @@ Isso irá:
 - Compilar TypeScript (`dist/`)
 - Aplicar migrações (`node dist/scripts/migrate.js up`)
 
-## Execução
+## Execução (sem Docker)
 Modo desenvolvimento com auto‑reload:
 
 ```
@@ -70,10 +100,11 @@ yarn build
 yarn start
 ```
 
-Docker Compose (DB + app):
+Atalhos com Make para Docker:
 
 ```
-docker compose up --build
+make docker-up   # equivalente a docker compose up --build
+make docker-down # equivalente a docker compose down -v
 ```
 
 Endpoints:
@@ -117,6 +148,7 @@ Para detalhes completos, consulte a documentação em `/docs`.
 - Códigos: `400` requisição inválida, `404` não encontrado, `409` conflito, `422` regra de negócio (ex.: CPF inválido), `500` erro interno
 - Respostas em JSON com `code` e `message`
 - Logs: JSON para stdout usando `winston` com nível de `LOG_LEVEL`; evite dados sensíveis
+- Autenticação (opcional): defina `AUTH_MODE=strict` para exigir Bearer Token; padrão permissivo
 
 ## Limites e Paginação
 - Tamanho de body: padrões do parser JSON do Express (ajustável em `src/app.ts`)
