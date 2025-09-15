@@ -14,7 +14,12 @@ export function buildDocumentsRouter(deps: { documentService: DocumentServicePor
       const body = req.body as unknown as { documentTypeId?: unknown; metadata?: unknown };
       const documentTypeId = parseUUID(parseString(body.documentTypeId, 'documentTypeId'), 'documentTypeId');
       const metadata = parseJsonObject(body.metadata, 'metadata');
-      const result = await service.submitDocument({ employeeId, documentTypeId, metadata });
+      const input: { employeeId: string; documentTypeId: string; metadata?: Record<string, unknown> } = {
+        employeeId,
+        documentTypeId
+      };
+      if (metadata !== undefined) input.metadata = metadata;
+      const result = await service.submitDocument(input);
       res.status(200).json(result);
     })
   );

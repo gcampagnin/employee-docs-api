@@ -14,7 +14,10 @@ export function buildPendingRouter(deps: { requirementService: RequirementServic
       const employeeId = typeof req.query.employeeId === 'string' ? parseUUID(req.query.employeeId, 'employeeId') : undefined;
       const documentTypeId =
         typeof req.query.documentTypeId === 'string' ? parseUUID(req.query.documentTypeId, 'documentTypeId') : undefined;
-      const result = await service.listGlobalPending({ employeeId, documentTypeId, limit, offset });
+      const params: { limit: number; offset: number; employeeId?: string; documentTypeId?: string } = { limit, offset };
+      if (employeeId !== undefined) params.employeeId = employeeId;
+      if (documentTypeId !== undefined) params.documentTypeId = documentTypeId;
+      const result = await service.listGlobalPending(params);
       res.status(200).json(result);
     })
   );

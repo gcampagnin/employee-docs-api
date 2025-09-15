@@ -35,11 +35,12 @@ export class DocumentService {
     }
 
     return this.uow.inTransaction(async ({ document, requirement: req }) => {
-      const created = await document.create({
+      const createInput: { employeeId: string; documentTypeId: string; metadata?: Record<string, unknown> } = {
         employeeId: input.employeeId,
-        documentTypeId: input.documentTypeId,
-        metadata: input.metadata
-      });
+        documentTypeId: input.documentTypeId
+      };
+      if (input.metadata !== undefined) createInput.metadata = input.metadata;
+      const created = await document.create(createInput);
       const updatedReq = await req.markSubmitted(
         input.employeeId,
         input.documentTypeId,

@@ -34,10 +34,10 @@ export function mapRequirement(row: Row): EmployeeDocumentRequirement {
     employeeId: String(row.employee_id),
     documentTypeId: String(row.document_type_id),
     status: row.status as 'pending' | 'submitted',
-    submittedAt: row.submitted_at ? new Date(String(row.submitted_at)) : undefined,
+    ...(row.submitted_at ? { submittedAt: new Date(String(row.submitted_at)) } : {}),
     createdAt: new Date(String(row.created_at)),
     updatedAt: new Date(String(row.updated_at))
-  };
+  } as EmployeeDocumentRequirement;
 }
 
 export function mapDocument(row: Row): Document {
@@ -45,9 +45,9 @@ export function mapDocument(row: Row): Document {
     documentId: String(row.document_id),
     employeeId: String(row.employee_id),
     documentTypeId: String(row.document_type_id),
-    metadata: (row.metadata as Record<string, unknown>) || undefined,
+    ...(row.metadata != null ? { metadata: row.metadata as Record<string, unknown> } : {}),
     submittedAt: new Date(String(row.submitted_at)),
     createdAt: new Date(String(row.created_at)),
     updatedAt: new Date(String(row.updated_at))
-  };
+  } as Document;
 }

@@ -19,7 +19,7 @@ function parseBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
   if (!header) return null;
   const m = /^Bearer\s+(.+)$/i.exec(header);
-  return m ? m[1] : null;
+  return m && m[1] ? m[1] : null;
 }
 
 function base64UrlDecode(input: string): string {
@@ -63,4 +63,3 @@ export function auth() {
     return next();
   };
 }
-

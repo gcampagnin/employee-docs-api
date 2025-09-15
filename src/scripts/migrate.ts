@@ -83,7 +83,12 @@ async function migrateDown(): Promise<void> {
     logger.info({ event: 'migration_down_none' });
     return;
   }
-  const lastId = appliedRows[0].id;
+  const lastRow = appliedRows[0];
+  if (!lastRow) {
+    logger.info({ event: 'migration_down_none' });
+    return;
+  }
+  const lastId = lastRow.id;
   const m = migrations.find((x) => x.id === lastId);
   if (!m) {
     throw new Error(`Last applied migration not found in code: ${lastId}`);

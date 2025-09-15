@@ -43,7 +43,7 @@ function createDb(): Db {
   if (cfg.databaseUrl) {
     logger.info({ event: 'db_connect_using_url' });
     // pg-promise factory has imperfect typings for nested call; safe in practice
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unnecessary-type-assertion
     return (pgPromise(initOptions)({
       connectionString: cfg.databaseUrl,
       ssl: cfg.ssl
@@ -56,7 +56,7 @@ function createDb(): Db {
     });
   }
   // pg-promise factory has imperfect typings for nested call; safe in practice
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unnecessary-type-assertion
   return (pgPromise(initOptions)({
     host: cfg.host,
     port: cfg.port ?? 5432,

@@ -1,4 +1,5 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../infra/http-error.js';
+import type { Request, Response } from 'express';
 import { DomainError } from '../domain/errors.js';
 
 export function toHttpError(err: unknown): BadRequestError | ConflictError | NotFoundError | null {
@@ -19,14 +20,13 @@ export function toHttpError(err: unknown): BadRequestError | ConflictError | Not
   }
 }
 
-export function asyncRoute<TArgs extends [unknown, unknown, (e?: unknown) => void]>(
-  fn: (...args: TArgs) => Promise<unknown>
-): (...args: TArgs) => void {
-  return ((...args: TArgs): void => {
-    const next = args[2];
-    void fn(...args).catch((err) => {
+export function asyncRoute(
+  fn: (req: Request, res: Response) => Promise<unknown>
+): (req: Request, res: Response, next: (e?: unknown) => void) => void {
+  return (req, res, next): void => {
+    void fn(req, res).catch((err) => {
       const httpErr = toHttpError(err);
       next(httpErr ?? err);
     });
-  }) as unknown as (...args: TArgs) => void;
+  };
 }
