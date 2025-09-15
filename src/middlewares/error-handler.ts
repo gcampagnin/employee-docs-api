@@ -29,8 +29,8 @@ export const errorHandler = (
     return;
   }
 
-  const internal =
-    err instanceof Error ? new InternalServerError(err.message) : new InternalServerError();
+  // Do not leak internal error messages to clients
+  const internal = new InternalServerError();
 
   logger.error({
     event: 'unexpected_error',
@@ -38,8 +38,9 @@ export const errorHandler = (
     path: req.path,
     status: 500,
     code: internal.code,
-    message: internal.message
+    message: internal.message,
+    // keep original error message only in logs for debugging
+    originalMessage: err instanceof Error ? err.message : undefined
   });
   res.status(500).json({ code: internal.code, message: internal.message });
 };
-
