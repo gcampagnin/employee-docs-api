@@ -4,6 +4,8 @@ SHELL := /bin/bash
 
 setup:
 	yarn install --frozen-lockfile || yarn install
+	yarn build
+	yarn migrate:up
 
 run:
 	yarn dev
@@ -25,4 +27,3 @@ test:
 
 clean:
 	rm -rf dist
-

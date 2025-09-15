@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import app from './app.js';
 import { logger } from './infra/logger.js';
+import { healthCheckDb } from './infra/db.js';
 
 dotenv.config();
 
@@ -9,6 +10,8 @@ const port = typeof portEnv === 'string' ? Number(portEnv) : 3000;
 
 app.listen(port, () => {
   logger.info({ event: 'server_started', port });
+  // Fire-and-forget DB health check on boot
+  void healthCheckDb();
 });
 
 process.on('unhandledRejection', (reason, promise) => {
