@@ -1,7 +1,7 @@
 import type { Queryable } from '../../infra/db.js';
 import type { EmployeeDocumentRequirement, RequirementStatus, UUID } from '../../domain/types.js';
 import type { RequirementRepository } from '../requirement-repository.js';
-import { mapRequirement, type Row } from './mappers.js';
+import { mapRequirement, type RequirementRow } from './mappers.js';
 
 export class PgRequirementRepository implements RequirementRepository {
   private readonly db: Queryable;
@@ -11,7 +11,7 @@ export class PgRequirementRepository implements RequirementRepository {
   }
 
   async add(employeeId: UUID, documentTypeId: UUID): Promise<EmployeeDocumentRequirement> {
-    const row = await this.db.one<Row>(
+    const row = await this.db.one<RequirementRow>(
       `INSERT INTO employee_document_requirements(employee_id, document_type_id)
        VALUES($1, $2)
        ON CONFLICT (employee_id, document_type_id) DO UPDATE SET updated_at = NOW()
@@ -29,7 +29,7 @@ export class PgRequirementRepository implements RequirementRepository {
   }
 
   async find(employeeId: UUID, documentTypeId: UUID): Promise<EmployeeDocumentRequirement | null> {
-    const row = await this.db.oneOrNone<Row>(
+    const row = await this.db.oneOrNone<RequirementRow>(
       `SELECT employee_document_requirement_id, employee_id, document_type_id, status, submitted_at, created_at, updated_at
        FROM employee_document_requirements
        WHERE employee_id = $1 AND document_type_id = $2`,
@@ -39,7 +39,7 @@ export class PgRequirementRepository implements RequirementRepository {
   }
 
   async findByEmployee(employeeId: UUID): Promise<EmployeeDocumentRequirement[]> {
-    const rows = await this.db.manyOrNone<Row>(
+    const rows = await this.db.manyOrNone<RequirementRow>(
       `SELECT employee_document_requirement_id, employee_id, document_type_id, status, submitted_at, created_at, updated_at
        FROM employee_document_requirements
        WHERE employee_id = $1
@@ -54,7 +54,7 @@ export class PgRequirementRepository implements RequirementRepository {
     documentTypeId: UUID,
     submittedAt: Date
   ): Promise<EmployeeDocumentRequirement> {
-    const row = await this.db.one<Row>(
+    const row = await this.db.one<RequirementRow>(
       `UPDATE employee_document_requirements SET
          status = 'submitted',
          submitted_at = $3,
@@ -71,7 +71,7 @@ export class PgRequirementRepository implements RequirementRepository {
     documentTypeId: UUID,
     status: RequirementStatus
   ): Promise<EmployeeDocumentRequirement> {
-    const row = await this.db.one<Row>(
+    const row = await this.db.one<RequirementRow>(
       `UPDATE employee_document_requirements SET
          status = $3,
          updated_at = NOW()
@@ -109,7 +109,14 @@ export class PgRequirementRepository implements RequirementRepository {
     }
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
 
-    const items = await this.db.manyOrNone<Row>(
+    type PendingRow = {
+      employee_id: string;
+      employee_name: string;
+      hired_at: string;
+      document_type_id: string;
+      document_type_name: string;
+    };
+    const items = await this.db.manyOrNone<PendingRow>(
       `SELECT e.employee_id, e.name AS employee_name, e.hired_at,
               dt.document_type_id, dt.name AS document_type_name
        FROM employee_document_requirements r
@@ -121,7 +128,7 @@ export class PgRequirementRepository implements RequirementRepository {
       [...values, params.limit, params.offset]
     );
 
-    const countRow = await this.db.one<Row>(
+    const countRow = await this.db.one<{ total: number }>(
       `SELECT COUNT(*)::int AS total
        FROM employee_document_requirements r
        JOIN employees e USING (employee_id)
@@ -132,13 +139,13 @@ export class PgRequirementRepository implements RequirementRepository {
 
     return {
       items: items.map((row) => ({
-        employeeId: String(row.employee_id),
-        employeeName: String(row.employee_name),
-        documentTypeId: String(row.document_type_id),
-        documentTypeName: String(row.document_type_name),
-        hiredAt: new Date(String(row.hired_at))
+        employeeId: row.employee_id,
+        employeeName: row.employee_name,
+        documentTypeId: row.document_type_id,
+        documentTypeName: row.document_type_name,
+        hiredAt: new Date(row.hired_at)
       })),
-      total: Number(countRow.total)
+      total: countRow.total
     };
   }
 }
