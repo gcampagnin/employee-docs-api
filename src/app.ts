@@ -7,34 +7,57 @@ import { buildRequirementsRouter } from './http/requirements-routes.js';
 import { buildDocumentsRouter } from './http/documents-routes.js';
 import { buildPendingRouter } from './http/pending-routes.js';
 import { mountOpenApi } from './docs/openapi.js';
+import type {
+  DocumentServicePort,
+  DocumentTypeServicePort,
+  EmployeeServicePort,
+  RequirementServicePort
+} from './http/ports.js';
 
-const app: Application = express();
+export type AppServices = {
+  employeeService: EmployeeServicePort;
+  documentTypeService: DocumentTypeServicePort;
+  requirementService: RequirementServicePort;
+  documentService: DocumentServicePort;
+};
 
-app.use(express.json());
+export function createApp(services: AppServices): Application {
+  const app: Application = express();
 
-app.get('/health', (_req: Request, res: Response) => {
-  res.status(200).json({ status: 'ok' });
+  app.use(express.json());
+
+  app.get('/health', (_req: Request, res: Response) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
+  // OpenAPI docs (always available in dev; safe in other envs as static routes)
+  mountOpenApi(app);
+
+  // Employees + nested operations
+  app.use('/employees', buildEmployeesRouter({ employeeService: services.employeeService }));
+  app.use('/employees', buildRequirementsRouter({ requirementService: services.requirementService }));
+  app.use('/employees', buildDocumentsRouter({ documentService: services.documentService }));
+
+  // Document types
+  app.use('/document-types', buildDocumentTypesRouter({ documentTypeService: services.documentTypeService }));
+
+  // Global pending
+  app.use('/pending-documents', buildPendingRouter({ requirementService: services.requirementService }));
+
+  // 404 fallback and centralized error handling
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+// Default app with real container (production)
+const realContainer = buildContainer();
+const app: Application = createApp({
+  employeeService: realContainer.services.employeeService,
+  documentTypeService: realContainer.services.documentTypeService,
+  requirementService: realContainer.services.requirementService,
+  documentService: realContainer.services.documentService
 });
-
-// OpenAPI docs (always available in dev; safe in other envs as static routes)
-mountOpenApi(app);
-
-// DI container
-const container = buildContainer();
-
-// Employees + nested operations
-app.use('/employees', buildEmployeesRouter({ employeeService: container.services.employeeService }));
-app.use('/employees', buildRequirementsRouter({ requirementService: container.services.requirementService }));
-app.use('/employees', buildDocumentsRouter({ documentService: container.services.documentService }));
-
-// Document types
-app.use('/document-types', buildDocumentTypesRouter({ documentTypeService: container.services.documentTypeService }));
-
-// Global pending
-app.use('/pending-documents', buildPendingRouter({ requirementService: container.services.requirementService }));
-
-// 404 fallback and centralized error handling
-app.use(notFoundHandler);
-app.use(errorHandler);
 
 export default app;

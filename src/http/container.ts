@@ -4,8 +4,20 @@ import { EmployeeService } from '../services/employee-service.js';
 import { DocumentTypeService } from '../services/document-type-service.js';
 import { RequirementService } from '../services/requirement-service.js';
 import { DocumentService } from '../services/document-service.js';
+import type { Repositories } from '../repositories/unit-of-work.js';
 
-export function buildContainer() {
+type Container = {
+  uow: PgUnitOfWork;
+  repos: Repositories;
+  services: {
+    employeeService: EmployeeService;
+    documentTypeService: DocumentTypeService;
+    requirementService: RequirementService;
+    documentService: DocumentService;
+  };
+};
+
+export function buildContainer(): Container {
   const uow = new PgUnitOfWork(db);
   const repos = createPgRepositories(db);
   const employeeService = new EmployeeService({ employeeRepository: repos.employee });
@@ -29,4 +41,3 @@ export function buildContainer() {
     services: { employeeService, documentTypeService, requirementService, documentService }
   };
 }
-

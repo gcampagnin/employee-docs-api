@@ -1,20 +1,22 @@
 import { Router, type Request, type Response } from 'express';
-import { BadRequestError, NotFoundError } from '../infra/http-error.js';
+import { NotFoundError } from '../infra/http-error.js';
 import { asyncRoute } from './error-mapper.js';
 import { parseDate, parsePaginationFromQuery, parseString, parseUUID, validateCpf } from './validators.js';
-import type { EmployeeService } from '../services/employee-service.js';
+import type { EmployeeServicePort } from './ports.js';
+import { UnprocessableEntityError } from '../infra/http-error.js';
 
-export function buildEmployeesRouter(deps: { employeeService: EmployeeService }): Router {
+export function buildEmployeesRouter(deps: { employeeService: EmployeeServicePort }): Router {
   const router = Router();
   const service = deps.employeeService;
 
   router.post(
     '/',
     asyncRoute(async (req: Request, res: Response) => {
-      const name = parseString(req.body?.name, 'name');
-      const documentCpfRaw = parseString(req.body?.documentCpf, 'documentCpf');
-      if (!validateCpf(documentCpfRaw)) throw new BadRequestError('Invalid CPF');
-      const hiredAt = parseDate(req.body?.hiredAt, 'hiredAt');
+      const body = req.body as unknown as { name?: unknown; documentCpf?: unknown; hiredAt?: unknown };
+      const name = parseString(body.name, 'name');
+      const documentCpfRaw = parseString(body.documentCpf, 'documentCpf');
+      if (!validateCpf(documentCpfRaw)) throw new UnprocessableEntityError('Invalid CPF');
+      const hiredAt = parseDate(body.hiredAt, 'hiredAt');
       const created = await service.createEmployee({ name, documentCpf: documentCpfRaw, hiredAt });
       res.status(201).json(created);
     })
@@ -44,13 +46,14 @@ export function buildEmployeesRouter(deps: { employeeService: EmployeeService })
     asyncRoute(async (req: Request, res: Response) => {
       const id = parseUUID(req.params.employeeId, 'employeeId');
       const patch: { name?: string; documentCpf?: string; hiredAt?: Date } = {};
-      if (req.body?.name != null) patch.name = parseString(req.body.name, 'name');
-      if (req.body?.documentCpf != null) {
-        const cpf = parseString(req.body.documentCpf, 'documentCpf');
-        if (!validateCpf(cpf)) throw new BadRequestError('Invalid CPF');
+      const body = req.body as unknown as { name?: unknown; documentCpf?: unknown; hiredAt?: unknown };
+      if (body.name != null) patch.name = parseString(body.name, 'name');
+      if (body.documentCpf != null) {
+        const cpf = parseString(body.documentCpf, 'documentCpf');
+        if (!validateCpf(cpf)) throw new UnprocessableEntityError('Invalid CPF');
         patch.documentCpf = cpf;
       }
-      if (req.body?.hiredAt != null) patch.hiredAt = parseDate(req.body.hiredAt, 'hiredAt');
+      if (body.hiredAt != null) patch.hiredAt = parseDate(body.hiredAt, 'hiredAt');
       const updated = await service.updateEmployee(id, patch);
       res.status(200).json(updated);
     })
@@ -67,4 +70,3 @@ export function buildEmployeesRouter(deps: { employeeService: EmployeeService })
 
   return router;
 }
-

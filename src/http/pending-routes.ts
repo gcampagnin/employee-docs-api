@@ -1,9 +1,9 @@
 import { Router, type Request, type Response } from 'express';
 import { asyncRoute } from './error-mapper.js';
 import { parsePaginationFromQuery, parseUUID } from './validators.js';
-import type { RequirementService } from '../services/requirement-service.js';
+import type { RequirementServicePort } from './ports.js';
 
-export function buildPendingRouter(deps: { requirementService: RequirementService }): Router {
+export function buildPendingRouter(deps: { requirementService: RequirementServicePort }): Router {
   const router = Router();
   const service = deps.requirementService;
 
@@ -21,4 +21,3 @@ export function buildPendingRouter(deps: { requirementService: RequirementServic
 
   return router;
 }
-

@@ -1,10 +1,10 @@
-import express from 'express';
+import express, { type Application } from 'express';
 import request from 'supertest';
-import { errorHandler } from '../../src/middlewares/error-handler';
-import { NotFoundError, BadRequestError } from '../../src/infra/http-error';
+import { errorHandler } from '../../src/middlewares/error-handler.js';
+import { NotFoundError, BadRequestError } from '../../src/infra/http-error.js';
 
 describe('error handler middleware', () => {
-  const buildApp = () => {
+  const buildApp = (): Application => {
     const app = express();
     app.get('/throw-not-found', () => {
       throw new NotFoundError('X not found');
@@ -41,4 +41,3 @@ describe('error handler middleware', () => {
     expect(res.body).toEqual({ code: 'internal_error', message: 'Unexpected error' });
   });
 });
-

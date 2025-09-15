@@ -1,6 +1,10 @@
 import { RequirementService } from '../../src/services/requirement-service.js';
 import type { Employee, DocumentType } from '../../src/domain/types.js';
 import { DomainError } from '../../src/domain/errors.js';
+import type { RequirementRepository } from '../../src/repositories/requirement-repository.js';
+import type { EmployeeRepository } from '../../src/repositories/employee-repository.js';
+import type { DocumentTypeRepository } from '../../src/repositories/document-type-repository.js';
+import type { UnitOfWork, Repositories } from '../../src/repositories/unit-of-work.js';
 
 function makeEmployee(id: string): Employee {
   return {
@@ -29,8 +33,8 @@ describe('RequirementService', () => {
     const dtype1 = makeType('type-1', 'RG');
     const dtype2 = makeType('type-2', 'CPF');
 
-    const repo = {
-      add: jest.fn(async () => ({
+    const repo: RequirementRepository = {
+      add: jest.fn(() => Promise.resolve({
         employeeDocumentRequirementId: 'edr-1',
         employeeId: employee.employeeId,
         documentTypeId: dtype1.documentTypeId,
@@ -38,9 +42,9 @@ describe('RequirementService', () => {
         createdAt: new Date(),
         updatedAt: new Date()
       })),
-      remove: jest.fn(async () => undefined),
-      find: jest.fn(async () => null),
-      findByEmployee: jest.fn(async () => [
+      remove: jest.fn(() => Promise.resolve(undefined)),
+      find: jest.fn(() => Promise.resolve(null)),
+      findByEmployee: jest.fn(() => Promise.resolve([
         {
           employeeDocumentRequirementId: 'edr-1',
           employeeId: employee.employeeId,
@@ -49,26 +53,42 @@ describe('RequirementService', () => {
           createdAt: new Date(),
           updatedAt: new Date()
         }
-      ]),
-      markSubmitted: jest.fn(),
-      updateStatus: jest.fn(),
-      listPending: jest.fn()
+      ])),
+      markSubmitted: jest.fn(() => Promise.reject(new Error('not used'))),
+      updateStatus: jest.fn(() => Promise.reject(new Error('not used'))),
+      listPending: jest.fn(() => Promise.reject(new Error('not used')))
     };
-    const empRepo = {
-      getById: jest.fn(async () => employee)
-    } as any;
-    const typeRepo = {
-      getById: jest.fn(async (id: string) => (id === dtype1.documentTypeId ? dtype1 : id === dtype2.documentTypeId ? dtype2 : null))
-    } as any;
-    const uow = {
-      inTransaction: async (fn: (repos: any) => Promise<any>) => fn({ requirement: repo })
-    } as any;
+    const empRepo: EmployeeRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      update: () => Promise.reject(new Error('not used')),
+      getById: () => Promise.resolve(employee),
+      getByCpf: () => Promise.reject(new Error('not used')),
+      list: () => Promise.reject(new Error('not used')),
+      delete: () => Promise.reject(new Error('not used'))
+    };
+    const typeRepo: DocumentTypeRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      update: () => Promise.reject(new Error('not used')),
+      getById: (id: string) => Promise.resolve(id === dtype1.documentTypeId ? dtype1 : id === dtype2.documentTypeId ? dtype2 : null),
+      getByName: () => Promise.reject(new Error('not used')),
+      list: () => Promise.reject(new Error('not used')),
+      delete: () => Promise.reject(new Error('not used'))
+    };
+    const uow: UnitOfWork = {
+      inTransaction: <T>(fn: (repos: Repositories) => Promise<T>): Promise<T> =>
+        fn({ employee: empRepo, documentType: typeRepo, requirement: repo, document: {
+          create: () => Promise.reject(new Error('not used')),
+          listByEmployee: () => Promise.reject(new Error('not used'))
+        } })
+    };
 
-    const service = new RequirementService({ requirementRepository: repo as any, employeeRepository: empRepo, documentTypeRepository: typeRepo as any, unitOfWork: uow });
+    const service = new RequirementService({ requirementRepository: repo, employeeRepository: empRepo, documentTypeRepository: typeRepo, unitOfWork: uow });
 
     const result = await service.updateRequirementsInBatch({ employeeId: employee.employeeId, add: [dtype1.documentTypeId], remove: [dtype2.documentTypeId] });
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(repo.add).toHaveBeenCalledWith(employee.employeeId, dtype1.documentTypeId);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(repo.remove).toHaveBeenCalledWith(employee.employeeId, dtype2.documentTypeId);
     expect(result.employee.employeeId).toBe(employee.employeeId);
     expect(result.pending).toEqual([{ documentTypeId: dtype1.documentTypeId, name: 'RG' }]);
@@ -76,20 +96,40 @@ describe('RequirementService', () => {
 
   it('throws when linking a non-existent type', async () => {
     const employee = makeEmployee('emp-1');
-    const repo = {
-      add: jest.fn(),
-      remove: jest.fn(),
-      find: jest.fn(),
-      findByEmployee: jest.fn(async () => []),
-      markSubmitted: jest.fn(),
-      updateStatus: jest.fn(),
-      listPending: jest.fn()
+    const repo: RequirementRepository = {
+      add: jest.fn(() => Promise.reject(new Error('not used'))),
+      remove: jest.fn(() => Promise.resolve(undefined)),
+      find: jest.fn(() => Promise.resolve(null)),
+      findByEmployee: jest.fn(() => Promise.resolve([])),
+      markSubmitted: jest.fn(() => Promise.reject(new Error('not used'))),
+      updateStatus: jest.fn(() => Promise.reject(new Error('not used'))),
+      listPending: jest.fn(() => Promise.reject(new Error('not used')))
     };
-    const empRepo = { getById: jest.fn(async () => employee) } as any;
-    const typeRepo = { getById: jest.fn(async () => null) } as any;
-    const uow = { inTransaction: async (fn: (repos: any) => Promise<any>) => fn({ requirement: repo }) } as any;
+    const empRepo: EmployeeRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      update: () => Promise.reject(new Error('not used')),
+      getById: () => Promise.resolve(employee),
+      getByCpf: () => Promise.reject(new Error('not used')),
+      list: () => Promise.reject(new Error('not used')),
+      delete: () => Promise.reject(new Error('not used'))
+    };
+    const typeRepo: DocumentTypeRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      update: () => Promise.reject(new Error('not used')),
+      getById: () => Promise.resolve(null),
+      getByName: () => Promise.reject(new Error('not used')),
+      list: () => Promise.reject(new Error('not used')),
+      delete: () => Promise.reject(new Error('not used'))
+    };
+    const uow: UnitOfWork = {
+      inTransaction: <T>(fn: (repos: Repositories) => Promise<T>): Promise<T> =>
+        fn({ employee: empRepo, documentType: typeRepo, requirement: repo, document: {
+          create: () => Promise.reject(new Error('not used')),
+          listByEmployee: () => Promise.reject(new Error('not used'))
+        } })
+    };
 
-    const service = new RequirementService({ requirementRepository: repo as any, employeeRepository: empRepo, documentTypeRepository: typeRepo as any, unitOfWork: uow });
+    const service = new RequirementService({ requirementRepository: repo, employeeRepository: empRepo, documentTypeRepository: typeRepo, unitOfWork: uow });
 
     await expect(service.updateRequirementsInBatch({ employeeId: employee.employeeId, add: ['missing-type'] })).rejects.toEqual(
       new DomainError('document_type_not_found', 'Document type not found')
@@ -101,8 +141,11 @@ describe('RequirementService', () => {
     const dtype1 = makeType('type-1', 'RG');
     const dtype2 = makeType('type-2', 'CPF');
 
-    const repo = {
-      findByEmployee: jest.fn(async () => [
+    const repo: RequirementRepository = {
+      add: () => Promise.reject(new Error('not used')),
+      remove: () => Promise.resolve(undefined),
+      find: () => Promise.resolve(null),
+      findByEmployee: jest.fn(() => Promise.resolve([
         {
           employeeDocumentRequirementId: 'edr-1',
           employeeId: employee.employeeId,
@@ -120,14 +163,31 @@ describe('RequirementService', () => {
           createdAt: new Date(),
           updatedAt: new Date()
         }
-      ])
-    } as any;
-    const empRepo = { getById: jest.fn(async () => employee) } as any;
-    const typeRepo = {
-      getById: jest.fn(async (id: string) => (id === dtype1.documentTypeId ? dtype1 : id === dtype2.documentTypeId ? dtype2 : null))
-    } as any;
-
-    const uow = { inTransaction: jest.fn() } as any;
+      ])),
+      markSubmitted: () => Promise.reject(new Error('not used')),
+      updateStatus: () => Promise.reject(new Error('not used')),
+      listPending: () => Promise.reject(new Error('not used'))
+    };
+    const empRepo: EmployeeRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      update: () => Promise.reject(new Error('not used')),
+      getById: () => Promise.resolve(employee),
+      getByCpf: () => Promise.reject(new Error('not used')),
+      list: () => Promise.reject(new Error('not used')),
+      delete: () => Promise.reject(new Error('not used'))
+    };
+    const typeRepo: DocumentTypeRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      update: () => Promise.reject(new Error('not used')),
+      getById: (id: string) => Promise.resolve(id === dtype1.documentTypeId ? dtype1 : id === dtype2.documentTypeId ? dtype2 : null),
+      getByName: () => Promise.reject(new Error('not used')),
+      list: () => Promise.reject(new Error('not used')),
+      delete: () => Promise.reject(new Error('not used'))
+    };
+    const uow: UnitOfWork = { inTransaction: <T>(fn: (repos: Repositories) => Promise<T>) => fn({ employee: empRepo, documentType: typeRepo, requirement: repo, document: {
+      create: () => Promise.reject(new Error('not used')),
+      listByEmployee: () => Promise.reject(new Error('not used'))
+    } }) };
     const service = new RequirementService({ requirementRepository: repo, employeeRepository: empRepo, documentTypeRepository: typeRepo, unitOfWork: uow });
     const status = await service.getEmployeeStatus(employee.employeeId);
 
@@ -137,4 +197,3 @@ describe('RequirementService', () => {
     expect(status.pending[0]).toEqual({ documentTypeId: dtype2.documentTypeId, name: 'CPF' });
   });
 });
-

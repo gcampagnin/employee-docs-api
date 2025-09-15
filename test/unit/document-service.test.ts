@@ -1,12 +1,26 @@
 import { DocumentService } from '../../src/services/document-service.js';
 import { DomainError } from '../../src/domain/errors.js';
 import type { Document, EmployeeDocumentRequirement } from '../../src/domain/types.js';
+import type { DocumentRepository } from '../../src/repositories/document-repository.js';
+import type { RequirementRepository } from '../../src/repositories/requirement-repository.js';
+import type { UnitOfWork, Repositories } from '../../src/repositories/unit-of-work.js';
 
 describe('DocumentService', () => {
   it('throws bad request when requirement does not exist (not linked)', async () => {
-    const docRepo = { create: jest.fn() } as any;
-    const reqRepo = { find: jest.fn(async () => null) } as any;
-    const uow = { inTransaction: jest.fn() } as any;
+    const docRepo: DocumentRepository = {
+      create: () => Promise.reject(new Error('not used')),
+      listByEmployee: () => Promise.reject(new Error('not used'))
+    };
+    const reqRepo: RequirementRepository = {
+      add: () => Promise.reject(new Error('not used')),
+      remove: () => Promise.resolve(undefined),
+      find: () => Promise.resolve(null),
+      findByEmployee: () => Promise.reject(new Error('not used')),
+      markSubmitted: () => Promise.reject(new Error('not used')),
+      updateStatus: () => Promise.reject(new Error('not used')),
+      listPending: () => Promise.reject(new Error('not used'))
+    };
+    const uow: UnitOfWork = { inTransaction: () => Promise.reject(new Error('not used')) };
     const service = new DocumentService({ documentRepository: docRepo, requirementRepository: reqRepo, unitOfWork: uow });
     await expect(
       service.submitDocument({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'x' } })
@@ -33,9 +47,14 @@ describe('DocumentService', () => {
       updatedAt: new Date('2024-05-01T00:00:00Z')
     };
 
-    const docRepo = { create: jest.fn(async () => createdDoc) } as any;
-    const reqRepo = {
-      find: jest.fn(async () => ({
+    const docRepo: jest.Mocked<DocumentRepository> = {
+      create: jest.fn(() => Promise.resolve(createdDoc)),
+      listByEmployee: jest.fn(() => Promise.reject(new Error('not used')))
+    } as unknown as jest.Mocked<DocumentRepository>;
+    const reqRepo: jest.Mocked<RequirementRepository> = {
+      add: () => Promise.reject(new Error('not used')),
+      remove: () => Promise.resolve(undefined),
+      find: jest.fn(() => Promise.resolve({
         employeeDocumentRequirementId: 'edr-1',
         employeeId: 'emp-1',
         documentTypeId: 'type-1',
@@ -43,16 +62,40 @@ describe('DocumentService', () => {
         createdAt: new Date('2024-04-01T00:00:00Z'),
         updatedAt: new Date('2024-04-01T00:00:00Z')
       })),
-      markSubmitted: jest.fn(async () => updatedReq)
-    } as any;
-    const uow = {
-      inTransaction: async (fn: (repos: any) => Promise<any>) => fn({ document: docRepo, requirement: reqRepo })
-    } as any;
+      findByEmployee: () => Promise.reject(new Error('not used')),
+      markSubmitted: jest.fn(() => Promise.resolve(updatedReq)),
+      updateStatus: () => Promise.reject(new Error('not used')),
+      listPending: () => Promise.reject(new Error('not used'))
+    } as unknown as jest.Mocked<RequirementRepository>;
+    const uow: UnitOfWork = {
+      inTransaction: <T>(fn: (repos: Repositories) => Promise<T>) => fn({
+        employee: {
+          create: () => Promise.reject(new Error('not used')),
+          update: () => Promise.reject(new Error('not used')),
+          getById: () => Promise.reject(new Error('not used')),
+          getByCpf: () => Promise.reject(new Error('not used')),
+          list: () => Promise.reject(new Error('not used')),
+          delete: () => Promise.reject(new Error('not used'))
+        },
+        documentType: {
+          create: () => Promise.reject(new Error('not used')),
+          update: () => Promise.reject(new Error('not used')),
+          getById: () => Promise.reject(new Error('not used')),
+          getByName: () => Promise.reject(new Error('not used')),
+          list: () => Promise.reject(new Error('not used')),
+          delete: () => Promise.reject(new Error('not used'))
+        },
+        requirement: reqRepo,
+        document: docRepo
+      })
+    };
     const service = new DocumentService({ documentRepository: docRepo, requirementRepository: reqRepo, unitOfWork: uow });
 
     const result = await service.submitDocument({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(docRepo.create).toHaveBeenCalledWith({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(reqRepo.markSubmitted).toHaveBeenCalledWith('emp-1', 'type-1', createdDoc.submittedAt);
     expect(result).toEqual({ requirement: updatedReq, document: createdDoc });
   });
@@ -81,12 +124,36 @@ describe('DocumentService', () => {
       submittedAt: createdDoc.submittedAt,
       updatedAt: createdDoc.updatedAt
     };
-    const docRepo = { create: jest.fn(async () => createdDoc) } as any;
-    const reqRepo = {
-      find: jest.fn(async () => prevReq),
-      markSubmitted: jest.fn(async () => updatedReq)
-    } as any;
-    const uow = { inTransaction: async (fn: (repos: any) => Promise<any>) => fn({ document: docRepo, requirement: reqRepo }) } as any;
+    const docRepo: jest.Mocked<DocumentRepository> = { create: jest.fn(() => Promise.resolve(createdDoc)), listByEmployee: jest.fn(() => Promise.reject(new Error('not used'))) } as unknown as jest.Mocked<DocumentRepository>;
+    const reqRepo: jest.Mocked<RequirementRepository> = {
+      add: () => Promise.reject(new Error('not used')),
+      remove: () => Promise.resolve(undefined),
+      find: jest.fn(() => Promise.resolve(prevReq)),
+      findByEmployee: () => Promise.reject(new Error('not used')),
+      markSubmitted: jest.fn(() => Promise.resolve(updatedReq)),
+      updateStatus: () => Promise.reject(new Error('not used')),
+      listPending: () => Promise.reject(new Error('not used'))
+    } as unknown as jest.Mocked<RequirementRepository>;
+    const uow: UnitOfWork = { inTransaction: <T>(fn: (repos: Repositories) => Promise<T>) => fn({
+      employee: {
+        create: () => Promise.reject(new Error('not used')),
+        update: () => Promise.reject(new Error('not used')),
+        getById: () => Promise.reject(new Error('not used')),
+        getByCpf: () => Promise.reject(new Error('not used')),
+        list: () => Promise.reject(new Error('not used')),
+        delete: () => Promise.reject(new Error('not used'))
+      },
+      documentType: {
+        create: () => Promise.reject(new Error('not used')),
+        update: () => Promise.reject(new Error('not used')),
+        getById: () => Promise.reject(new Error('not used')),
+        getByName: () => Promise.reject(new Error('not used')),
+        list: () => Promise.reject(new Error('not used')),
+        delete: () => Promise.reject(new Error('not used'))
+      },
+      requirement: reqRepo,
+      document: docRepo
+    }) };
     const service = new DocumentService({ documentRepository: docRepo, requirementRepository: reqRepo, unitOfWork: uow });
     const result = await service.submitDocument({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf-new' } });
     expect(result.requirement.submittedAt).toEqual(new Date('2024-06-01T00:00:00Z'));

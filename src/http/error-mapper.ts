@@ -19,17 +19,14 @@ export function toHttpError(err: unknown): BadRequestError | ConflictError | Not
   }
 }
 
-export function asyncRoute<TArgs extends unknown[], TResult>(
-  fn: (...args: TArgs) => Promise<TResult>
-): (...args: TArgs) => Promise<void> {
-  return (async (...args: TArgs) => {
-    try {
-      await fn(...args);
-    } catch (err) {
-      const next = args[2] as (e?: unknown) => void;
+export function asyncRoute<TArgs extends [unknown, unknown, (e?: unknown) => void]>(
+  fn: (...args: TArgs) => Promise<unknown>
+): (...args: TArgs) => void {
+  return ((...args: TArgs): void => {
+    const next = args[2];
+    void fn(...args).catch((err) => {
       const httpErr = toHttpError(err);
       next(httpErr ?? err);
-    }
-  }) as unknown as (...args: TArgs) => Promise<void>;
+    });
+  }) as unknown as (...args: TArgs) => void;
 }
-
