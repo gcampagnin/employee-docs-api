@@ -383,7 +383,6 @@ const openApiSpec: Schema = {
 
 function docsHtml(): string {
   const specUrl = '/openapi.json';
-  // Using Swagger UI via CDN to avoid local dependency
   return `<!doctype html>
 <html>
   <head>

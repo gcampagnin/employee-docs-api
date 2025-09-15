@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { RequirementService } from '../../src/services/requirement-service.js';
 import type { Employee, DocumentType } from '../../src/domain/types.js';
 import { DomainError } from '../../src/domain/errors.js';
@@ -86,9 +87,7 @@ describe('RequirementService', () => {
 
     const result = await service.updateRequirementsInBatch({ employeeId: employee.employeeId, add: [dtype1.documentTypeId], remove: [dtype2.documentTypeId] });
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(repo.add).toHaveBeenCalledWith(employee.employeeId, dtype1.documentTypeId);
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(repo.remove).toHaveBeenCalledWith(employee.employeeId, dtype2.documentTypeId);
     expect(result.employee.employeeId).toBe(employee.employeeId);
     expect(result.pending).toEqual([{ documentTypeId: dtype1.documentTypeId, name: 'RG' }]);

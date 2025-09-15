@@ -6,10 +6,8 @@ const migration = {
   id: '0001',
   name: 'init',
   up: async (tx: Tx): Promise<void> => {
-    // Extensions
     await tx.none('CREATE EXTENSION IF NOT EXISTS pgcrypto');
 
-    // employees
     await tx.none(
       `CREATE TABLE IF NOT EXISTS employees (
         employee_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -22,7 +20,6 @@ const migration = {
     );
     await tx.none('CREATE INDEX IF NOT EXISTS idx_employees_name ON employees (name ASC)');
 
-    // document_types
     await tx.none(
       `CREATE TABLE IF NOT EXISTS document_types (
         document_type_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -36,7 +33,6 @@ const migration = {
       'CREATE INDEX IF NOT EXISTS idx_document_types_active ON document_types (active ASC)'
     );
 
-    // employee_document_requirements
     await tx.none(
       `CREATE TABLE IF NOT EXISTS employee_document_requirements (
         employee_document_requirement_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -59,7 +55,6 @@ const migration = {
       'CREATE INDEX IF NOT EXISTS idx_edr_status ON employee_document_requirements (status ASC)'
     );
 
-    // documents (history of submissions)
     await tx.none(
       `CREATE TABLE IF NOT EXISTS documents (
         document_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -81,7 +76,6 @@ const migration = {
     await tx.none('DROP TABLE IF EXISTS employee_document_requirements');
     await tx.none('DROP TABLE IF EXISTS document_types');
     await tx.none('DROP TABLE IF EXISTS employees');
-    // keep extension installed (harmless if kept)
   }
 };
 

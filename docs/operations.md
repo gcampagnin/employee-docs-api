@@ -1,58 +1,57 @@
-# Operations Guide
+# Guia de Operações
 
-Operational notes for running and supporting the Employee Documentation API in development and deployment.
+Notas operacionais para executar e dar suporte à API de Documentação de Colaboradores em desenvolvimento e produção.
 
-## Runtime and Processes
-- Single HTTP process (`node dist/server.js`)
-- Health endpoint: `GET /health` returns `{ status: "ok" }`
-- Graceful failure policy: unexpected errors log and exit non‑zero (let orchestrator restart)
+## Runtime e Processos
+- Processo HTTP único (`node dist/server.js`)
+- Health endpoint: `GET /health` retorna `{ status: "ok" }`
+- Política de falha: erros inesperados são logados e o processo sai com status != 0 (permite restart pelo orquestrador)
 
-## Configuration
-- Source: `.env` file or environment variables
-- Prefer `DATABASE_URL` for connection string; falls back to `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`
-- Logging level via `LOG_LEVEL` (`debug` recommended in dev)
+## Configuração
+- Fonte: arquivo `.env` ou variáveis de ambiente
+- Prefira `DATABASE_URL` para a conexão; fallback para `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`
+- Nível de log via `LOG_LEVEL` (`debug` recomendado em dev)
 
-## Migrations
-- Apply: `node dist/scripts/migrate.js up`
-- Rollback last: `node dist/scripts/migrate.js down`
-- Table `schema_migrations` records applied migrations
+## Migrações
+- Aplicar: `node dist/scripts/migrate.js up`
+- Reverter a última: `node dist/scripts/migrate.js down`
+- A tabela `schema_migrations` registra as migrações aplicadas
 
 ## Logging
-- `winston` JSON logs to stdout
-- Include timestamp, level, message, and error stack when present
-- Do not log sensitive data (PII, credentials); follow AGENTS.md guidelines
+- Logs JSON com `winston` para stdout
+- Incluir timestamp, nível, mensagem e stack quando houver
+- Não registrar dados sensíveis (PII, credenciais)
 
-## Error Handling
-- HTTP mapping follows project rules:
-  - 400 Bad Request → malformed input, validation errors (UUID, pagination)
-  - 404 Not Found → missing resources
-  - 409 Conflict → unique constraints (e.g., CPF, document type name)
-  - 422 Unprocessable Entity → business validation (invalid CPF)
-  - 500 Internal Error → unexpected exceptions
-- Response body: `{ code: string, message: string }`
+## Tratamento de Erros
+- Mapeamento HTTP conforme regras do projeto:
+  - 400 Bad Request → input malformado, validação (UUID, paginação)
+  - 404 Not Found → recursos ausentes
+  - 409 Conflict → restrições de unicidade (ex.: CPF, nome de tipo de documento)
+  - 422 Unprocessable Entity → validação de negócio (CPF inválido)
+  - 500 Internal Error → exceções inesperadas
+- Corpo de resposta: `{ code: string, message: string }`
 
-## Limits and Pagination
-- JSON body size: Express defaults (adjustable if needed)
-- Pagination helpers support either:
+## Limites e Paginação
+- Tamanho de JSON: padrões do Express (ajustável se necessário)
+- Helpers de paginação suportam:
   - `page` (>=1) + `pageSize` (1–100)
-  - or `limit` (1–100) + `offset` (>=0)
-- Defaults: `limit=20`, `offset=0`; server caps `limit` at 100
+  - ou `limit` (1–100) + `offset` (>=0)
+- Padrões: `limit=20`, `offset=0`; servidor limita `limit` a 100
 
-## Health and Diagnostics
-- `GET /health` for liveness
-- DB health check is executed on boot and logs outcome
-- Increase log level to `debug` for troubleshooting
+## Saúde e Diagnóstico
+- `GET /health` para liveness
+- Health check do DB é executado no boot e loga o resultado
+- Aumente `LOG_LEVEL` para `debug` em troubleshooting
 
-## Local Development
-- Setup: `make setup` (ensures `.env`, installs, builds, migrates)
-- Run: `make run` (dev with auto‑reload)
-- Tests: `make test`
+## Desenvolvimento Local
+- Setup: `make setup` (garante `.env`, instala, compila, migra)
+- Executar: `make run` (dev com auto‑reload)
+- Testes: `make test`
 - Lint/Format: `make lint`, `make format`
-- Docker: `docker compose up --build` to run DB and app
+- Docker: `docker compose up --build` para subir DB e app
 
-## Deployment Hints
-- Build once: `yarn build`
-- Run migrations during release: `node dist/scripts/migrate.js up`
-- Start app: `node dist/server.js`
-- Configure env vars via platform secrets manager; avoid committing `.env`
-
+## Dicas de Deploy
+- Build: `yarn build`
+- Migrações na release: `node dist/scripts/migrate.js up`
+- Start do app: `node dist/server.js`
+- Configure env vars no secrets manager da plataforma; evite commitar `.env`

@@ -22,11 +22,8 @@ async function ensureMigrationsTable(): Promise<void> {
 }
 
 function migrationsDirDist(): string {
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   const __filename = fileURLToPath(import.meta.url);
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   const __dirname = dirname(__filename);
-  // compiled migrations live at dist/migrations relative to dist/scripts
   return join(__dirname, '..', 'migrations');
 }
 
@@ -45,7 +42,6 @@ async function loadMigrations(): Promise<Migration[]> {
     }
     list.push(mig);
   }
-  // sort by id lexicographically which matches zero-padded numeric order
   list.sort((a, b) => a.id.localeCompare(b.id));
   return list;
 }
@@ -64,7 +60,6 @@ async function migrateUp(): Promise<void> {
   for (const m of migrations) {
     if (applied.has(m.id)) continue;
     logger.info({ event: 'migration_up_start', id: m.id, name: m.name });
-    // run each migration in its own transaction
     await db.tx(async (tx: Queryable) => {
       await m.up(tx);
       await tx.none('INSERT INTO schema_migrations(id, name) VALUES($1, $2)', [m.id, m.name]);
@@ -116,8 +111,6 @@ async function main(): Promise<void> {
   }
 }
 
-// Execute only when run directly
 if (basename(fileURLToPath(import.meta.url)).includes('migrate')) {
-  // eslint-disable-next-line @typescript-eslint/no-floating-promises
   main();
 }

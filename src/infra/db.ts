@@ -11,7 +11,7 @@ export interface Queryable {
 
 export type Db = Queryable;
 
-const initOptions: IInitOptions<unknown> = {
+const initOptions: IInitOptions = {
   capSQL: true
 };
 
@@ -42,8 +42,6 @@ function createDb(): Db {
   const cfg = readConnectionEnv();
   if (cfg.databaseUrl) {
     logger.info({ event: 'db_connect_using_url' });
-    // pg-promise factory has imperfect typings for nested call; safe in practice
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unnecessary-type-assertion
     return (pgPromise(initOptions)({
       connectionString: cfg.databaseUrl,
       ssl: cfg.ssl
@@ -55,8 +53,6 @@ function createDb(): Db {
       message: 'DB connection env incomplete. Set DATABASE_URL or DB_HOST/DB_NAME/DB_USER.'
     });
   }
-  // pg-promise factory has imperfect typings for nested call; safe in practice
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unnecessary-type-assertion
   return (pgPromise(initOptions)({
     host: cfg.host,
     port: cfg.port ?? 5432,

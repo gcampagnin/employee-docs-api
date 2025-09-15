@@ -9,7 +9,6 @@ export const logger: Logger = createLogger({
   format: format.combine(
     format.timestamp(),
     format.errors({ stack: true }),
-    // Ensure JSON, avoid sensitive data elsewhere in codebase
     format.json()
   ),
   defaultMeta: { service: 'employee-docs-api' },

@@ -13,7 +13,6 @@ describe('error handler middleware', () => {
       throw new BadRequestError('Invalid');
     });
     app.get('/throw-unknown', () => {
-      // eslint-disable-next-line @typescript-eslint/no-throw-literal
       throw new Error('boom');
     });
     app.use(errorHandler);

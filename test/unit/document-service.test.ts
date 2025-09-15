@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { DocumentService } from '../../src/services/document-service.js';
 import { DomainError } from '../../src/domain/errors.js';
 import type { Document, EmployeeDocumentRequirement } from '../../src/domain/types.js';
@@ -93,9 +94,7 @@ describe('DocumentService', () => {
 
     const result = await service.submitDocument({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(docRepo.create).toHaveBeenCalledWith({ employeeId: 'emp-1', documentTypeId: 'type-1', metadata: { filename: 'cpf' } });
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(reqRepo.markSubmitted).toHaveBeenCalledWith('emp-1', 'type-1', createdDoc.submittedAt);
     expect(result).toEqual({ requirement: updatedReq, document: createdDoc });
   });

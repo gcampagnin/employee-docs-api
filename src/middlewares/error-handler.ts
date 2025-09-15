@@ -29,7 +29,6 @@ export const errorHandler = (
     return;
   }
 
-  // Do not leak internal error messages to clients
   const internal = new InternalServerError();
 
   logger.error({
@@ -39,7 +38,6 @@ export const errorHandler = (
     status: 500,
     code: internal.code,
     message: internal.message,
-    // keep original error message only in logs for debugging
     originalMessage: err instanceof Error ? err.message : undefined
   });
   res.status(500).json({ code: internal.code, message: internal.message });

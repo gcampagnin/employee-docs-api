@@ -56,9 +56,6 @@ export function auth() {
       logger.debug({ event: 'auth_invalid_token' });
       return next();
     }
-    // Attach user claims; not verified here (stub)
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore — augmented via src/types/express.d.ts
     req.user = payload as AuthUser;
     return next();
   };

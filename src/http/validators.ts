@@ -42,7 +42,6 @@ export function parseJsonObject(value: unknown, fieldName: string): Record<strin
 }
 
 export function parsePaginationFromQuery(query: Record<string, unknown>): Pagination {
-  // Accept page/pageSize or limit/offset
   const pageStr = typeof query.page === 'string' ? query.page : undefined;
   const pageSizeStr = typeof query.pageSize === 'string' ? query.pageSize : undefined;
   const limitStr = typeof query.limit === 'string' ? query.limit : undefined;
@@ -73,7 +72,6 @@ export function parsePaginationFromQuery(query: Record<string, unknown>): Pagina
 }
 
 export function validateCpf(value: string): boolean {
-  // Basic CPF validation: remove non-digits, check length and verifying digits
   const cpf = value.replace(/\D/g, '');
   if (cpf.length !== 11) return false;
   if (/^(\d)\1{10}$/.test(cpf)) return false; // repeated digits

@@ -3,7 +3,6 @@ import { createApp, type AppServices } from '../../src/app.js';
 
 const baseServices: AppServices = {
   employeeService: {
-    // default throwers to ensure only expected methods are called per test
     createEmployee: () => Promise.reject(new Error('not used')),
     updateEmployee: () => Promise.reject(new Error('not used')),
     getEmployee: () => Promise.reject(new Error('not used')),
