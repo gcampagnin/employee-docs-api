@@ -46,7 +46,8 @@ const openApiSpec: Schema = {
         responses: {
           '201': { description: 'Created', content: { 'application/json': { schema: { $ref: '#/components/schemas/Employee' } } } },
           '400': { $ref: '#/components/responses/BadRequest' },
-          '409': { $ref: '#/components/responses/Conflict' }
+          '409': { $ref: '#/components/responses/Conflict' },
+          '422': { $ref: '#/components/responses/UnprocessableEntity' }
         }
       },
       get: {
@@ -84,6 +85,7 @@ const openApiSpec: Schema = {
         responses: {
           '200': { description: 'OK', content: { 'application/json': { schema: { $ref: '#/components/schemas/Employee' } } } },
           '400': { $ref: '#/components/responses/BadRequest' },
+          '422': { $ref: '#/components/responses/UnprocessableEntity' },
           '404': { $ref: '#/components/responses/NotFound' },
           '409': { $ref: '#/components/responses/Conflict' }
         }
@@ -406,4 +408,3 @@ export function mountOpenApi(app: Application): void {
     res.status(200).type('text/html').send(docsHtml());
   });
 }
-
